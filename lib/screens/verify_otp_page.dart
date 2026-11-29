@@ -28,43 +28,24 @@ class _OTPPageState extends State<OTPPage> {
   Widget build(BuildContext context) {
     final screenSize = MediaQuery.of(context).size;
     final screenWidth = screenSize.width;
-    final radius = screenSize.height * 0.1;
+    final radius = screenSize.height * 0.08;
+    final isDarkTheme = Theme.of(context).brightness == Brightness.dark;
+
     return Scaffold(
       body: Padding(
-        padding: EdgeInsets.all(screenWidth * 0.05),
+        padding: EdgeInsets.symmetric(horizontal: 25, vertical: 40),
         child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
           mainAxisAlignment: MainAxisAlignment.start,
           children: [
-            Center(
-              child: Container(
-                margin: EdgeInsets.all(screenWidth * 0.05),
-                decoration: BoxDecoration(
-                  boxShadow: [
-                    BoxShadow(
-                      blurRadius: 100,
-                      color: Theme.of(context).appColors.primary,
-                      offset: const Offset(0, 2),
-                    ),
-                  ],
-                  borderRadius: BorderRadius.circular(radius),
-                  border: Border.all(
-                      width: 8, color: Theme.of(context).appColors.redButton),
-                ),
-                child: Container(
-                  height: radius,
-                  width: radius,
-                  decoration: BoxDecoration(
-                    color: Theme.of(context).appColors.background,
-                    borderRadius: BorderRadius.circular(radius),
-                  ),
-                  child: ClipRRect(
-                    borderRadius: BorderRadius.circular(radius),
-                    child: Image.asset(
-                      "assets/images/BBT_Logo_2.png",
-                      fit: BoxFit.fill,
-                    ),
-                  ),
-                ),
+            Hero(
+              tag: 'logo',
+              child: Image.asset(
+                isDarkTheme
+                    ? "assets/images/belbird_logo_dark.png"
+                    : "assets/images/belbird_logo.png",
+                height: radius,
+                fit: BoxFit.fill,
               ),
             ),
             SizedBox(height: screenSize.height * 0.15),
@@ -74,47 +55,69 @@ class _OTPPageState extends State<OTPPage> {
                     fontWeight: FontWeight.bold,
                     color: Theme.of(context).appColors.textSecondary)),
             SizedBox(height: screenWidth * 0.1),
-            Form(
-              key: _formKey,
-              child: MaterialPinFormField(
-                length: 6,
-                pinController: _controller,
-                autoFocus: true,
-                enablePaste: false,
-                theme: MaterialPinTheme(
-                  textStyle: Theme.of(context).textTheme.titleLarge,
-                  shape: MaterialPinShape.outlined,
-                  cellSize: const Size(56, 64),
-                  borderRadius: BorderRadius.circular(8),
-                  focusedFillColor: Theme.of(context).appColors.background,
-                  filledFillColor: Theme.of(context).appColors.background,
-                  fillColor: Theme.of(context).appColors.background,
-                  errorBorderColor: Theme.of(context).appColors.redButton,
-                  focusedBorderColor: Theme.of(context).appColors.primary,
-                  borderColor: Theme.of(context).appColors.textSecondary,
-                  borderWidth: 2,
-                  hintCharacter: '-',
-                ),
-                keyboardType: TextInputType.number,
-                validator: (value) {
-                  if (value == null || value.trim().isEmpty) {
-                    return 'OTP is required';
-                  }
-                  final RegExp regex = RegExp(r'^\d{6}$');
-                  if (!regex.hasMatch(value.trim())) {
-                    return 'Enter a valid 6-digit OTP';
-                  }
-                  return null;
+            Center(
+              child: LayoutBuilder(
+                builder: (context, constraints) {
+                  const int pinLength = 6;
+                  const double spacing = 8;
+                  const double horizontalPadding = 16;
+
+                  final availableWidth =
+                      constraints.maxWidth - horizontalPadding * 2;
+
+                  final cellWidth =
+                      (availableWidth - (spacing * (pinLength - 1))) /
+                          pinLength;
+
+                  final double responsiveCellWidth =
+                      cellWidth.clamp(36.0, 56.0);
+
+                  return Form(
+                    key: _formKey,
+                    child: MaterialPinFormField(
+                      length: pinLength,
+                      pinController: _controller,
+                      autoFocus: true,
+                      enablePaste: false,
+                      theme: MaterialPinTheme(
+                        textStyle: Theme.of(context).textTheme.titleLarge,
+                        shape: MaterialPinShape.outlined,
+                        cellSize: Size(responsiveCellWidth, 60),
+                        borderRadius: BorderRadius.circular(8),
+                        focusedFillColor:
+                            Theme.of(context).appColors.background,
+                        filledFillColor: Theme.of(context).appColors.background,
+                        fillColor: Theme.of(context).appColors.background,
+                        errorBorderColor: Theme.of(context).appColors.redButton,
+                        focusedBorderColor: Theme.of(context).appColors.primary,
+                        borderColor: Theme.of(context).appColors.textSecondary,
+                        borderWidth: 2,
+                        hintCharacter: '-',
+                      ),
+                      keyboardType: TextInputType.number,
+                      validator: (value) {
+                        if (value == null || value.trim().isEmpty) {
+                          return 'OTP is required';
+                        }
+
+                        if (!RegExp(r'^\d{6}$').hasMatch(value.trim())) {
+                          return 'Enter a valid 6-digit OTP';
+                        }
+
+                        return null;
+                      },
+                      onChanged: (value) => debugPrint('Changed: $value'),
+                      onCompleted: (pin) => debugPrint('PIN: $pin'),
+                    ),
+                  );
                 },
-                onChanged: (value) => debugPrint('Changed: $value'),
-                onCompleted: (pin) => debugPrint('PIN: $pin'),
               ),
             ),
             SizedBox(
               height: screenWidth * 0.04,
             ),
             SizedBox(
-                width: screenWidth * 0.5,
+                width: double.infinity,
                 child: BlocListener<LoginBloc, CommonState>(
                   bloc: _verifyOtpBloc,
                   listener: (context, state) {
@@ -169,7 +172,9 @@ class _OTPPageState extends State<OTPPage> {
             SizedBox(
               height: screenWidth * 0.04,
             ),
-            TextButton(onPressed: () {}, child: const Text("Resend OTP")),
+            Center(
+                child: TextButton(
+                    onPressed: () {}, child: const Text("Resend OTP"))),
           ],
         ),
       ),

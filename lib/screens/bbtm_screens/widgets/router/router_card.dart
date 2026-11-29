@@ -361,6 +361,8 @@ class _RouterCardState extends State<RouterCard> {
                                         "type": 1,
                                         "name": widget.routerDetails
                                             .switchTypes[i]["name"],
+                                        "order": widget.routerDetails
+                                            .switchTypes[i]["order"],
                                       });
                                     }
 

@@ -46,6 +46,7 @@ class _ImageCarouselWidgetState extends State<ImageCarouselWidget>
   Widget build(BuildContext context) {
     final screenHeight = MediaQuery.of(context).size.height;
     final double height = screenHeight * 0.3;
+    final isDarkTheme = Theme.of(context).brightness == Brightness.dark;
 
     return SizedBox(
       height: height,
@@ -78,10 +79,11 @@ class _ImageCarouselWidgetState extends State<ImageCarouselWidget>
             right: 10,
             top: 20,
             child: Image.asset(
-              "assets/images/BBT_Logo_2.png",
-              width: screenHeight * 0.08,
-              height: screenHeight * 0.08,
-              fit: BoxFit.contain,
+              isDarkTheme
+                  ? "assets/images/belbird_technologies_logo_dark.png"
+                  : "assets/images/belbird_technologies_logo.png",
+              height: screenHeight * 0.05,
+              fit: BoxFit.cover,
             ),
           ),
           Positioned(

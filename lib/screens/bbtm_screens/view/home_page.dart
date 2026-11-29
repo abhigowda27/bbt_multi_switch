@@ -15,7 +15,6 @@ import 'package:flutter/material.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:permission_handler/permission_handler.dart';
 
-import '../controllers/storage.dart';
 import '../controllers/wifi.dart';
 import 'contacts/contacts_page.dart';
 import 'groups/group_page.dart';
@@ -42,7 +41,6 @@ class HomePage extends StatefulWidget {
 }
 
 class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
-  final StorageController _storageController = StorageController();
   final List<GridItem> lists = [
     GridItem(
         name: 'Users',

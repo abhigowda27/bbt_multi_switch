@@ -1,20 +1,35 @@
 import 'dart:async';
 
+import 'package:bbtml_new/api_providers/dio_client.dart';
 import 'package:bbtml_new/api_providers/theme_provider.dart';
 import 'package:bbtml_new/common/globals.dart' as globals;
 import 'package:bbtml_new/controllers/shared_preference.dart';
 import 'package:bbtml_new/screens/bbtm_screens/controllers/wifi.dart';
 import 'package:bbtml_new/screens/splash_screen.dart';
 import 'package:bbtml_new/theme/app_theme.dart';
+import 'package:bbtml_new/utils/fcm.dart';
+import 'package:bbtml_new/utils/notification_service.dart';
+import 'package:firebase_core/firebase_core.dart';
+import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
 import 'common/get_device_id.dart';
+import 'firebase_options.dart';
 
 Future<void> main() async {
   runZonedGuarded(() async {
     WidgetsFlutterBinding.ensureInitialized();
+    await Firebase.initializeApp(
+      options: DefaultFirebaseOptions.currentPlatform,
+    );
+
+    FirebaseMessaging.onBackgroundMessage(
+      firebaseMessagingBackgroundHandler,
+    );
+
+    await NotificationService.instance.initialize();
     await SharedPreferenceServices().init();
     await NetworkService().init();
     SystemChrome.setPreferredOrientations([
@@ -23,6 +38,7 @@ Future<void> main() async {
     ]);
     // debugPrint = (String? message, {int? wrapWidth}) {};
     globals.deviceId = await DeviceUtils.getDeviceId();
+    await DioClient().init();
     runApp(
       ChangeNotifierProvider(
         create: (_) => ThemeProvider(),

@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 ThemeData lightTheme() {
   return ThemeData(
     useMaterial3: true,
+    brightness: Brightness.light,
     floatingActionButtonTheme: FloatingActionButtonThemeData(
       backgroundColor: lightAppColors.primary.withValues(
         alpha: 0.8,
@@ -123,6 +124,7 @@ ThemeData lightTheme() {
 ThemeData darkTheme() {
   return ThemeData(
     useMaterial3: true,
+    brightness: Brightness.dark,
     floatingActionButtonTheme: FloatingActionButtonThemeData(
       backgroundColor: lightAppColors.primary.withValues(
         alpha: 0.8,

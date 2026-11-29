@@ -3,7 +3,6 @@ import 'dart:async';
 import 'package:bbtml_new/controllers/shared_preference.dart';
 import 'package:bbtml_new/screens/account_register.dart';
 import 'package:bbtml_new/screens/tabs_page.dart';
-import 'package:bbtml_new/theme/app_colors_extension.dart';
 import 'package:flutter/material.dart';
 
 class SplashScreen extends StatefulWidget {
@@ -27,12 +26,24 @@ class SplashScreenState extends State<SplashScreen> {
     if (isLoggedIn != null) {
       if (isLoggedIn == false) {
         Timer(
-          const Duration(seconds: 2),
-          () => Navigator.pushReplacement(
-            context,
-            MaterialPageRoute(builder: (context) => const RegisterPage()),
-          ),
-        );
+            const Duration(seconds: 2),
+            () => Navigator.pushReplacement(
+                  context,
+                  PageRouteBuilder(
+                    transitionDuration: const Duration(milliseconds: 1800),
+                    reverseTransitionDuration:
+                        const Duration(milliseconds: 1000),
+                    pageBuilder: (context, animation, secondaryAnimation) =>
+                        const RegisterPage(),
+                    transitionsBuilder:
+                        (context, animation, secondaryAnimation, child) {
+                      return FadeTransition(
+                        opacity: animation,
+                        child: child,
+                      );
+                    },
+                  ),
+                ));
       } else {
         Timer(
           const Duration(seconds: 2),
@@ -44,12 +55,23 @@ class SplashScreenState extends State<SplashScreen> {
       }
     } else {
       Timer(
-        const Duration(seconds: 2),
-        () => Navigator.pushReplacement(
-          context,
-          MaterialPageRoute(builder: (context) => const RegisterPage()),
-        ),
-      );
+          const Duration(seconds: 2),
+          () => Navigator.pushReplacement(
+                context,
+                PageRouteBuilder(
+                  transitionDuration: const Duration(milliseconds: 1000),
+                  reverseTransitionDuration: const Duration(milliseconds: 1800),
+                  pageBuilder: (context, animation, secondaryAnimation) =>
+                      const RegisterPage(),
+                  transitionsBuilder:
+                      (context, animation, secondaryAnimation, child) {
+                    return FadeTransition(
+                      opacity: animation,
+                      child: child,
+                    );
+                  },
+                ),
+              ));
     }
   }
 
@@ -57,92 +79,56 @@ class SplashScreenState extends State<SplashScreen> {
   Widget build(BuildContext context) {
     final screenSize = MediaQuery.of(context).size;
     final height = screenSize.height;
-    final double radius = height * 0.2;
+    final isDarkTheme = Theme.of(context).brightness == Brightness.dark;
 
     return Scaffold(
-      body: Container(
-        width: double.infinity,
-        height: height,
-        decoration: BoxDecoration(
-          gradient: LinearGradient(
-            colors: [
-              Theme.of(context).appColors.primary,
-              Theme.of(context).appColors.red,
-              Theme.of(context).appColors.primary,
+      body: Column(
+        mainAxisAlignment: MainAxisAlignment.spaceAround,
+        mainAxisSize: MainAxisSize.max,
+        children: [
+          Column(
+            children: [
+              Hero(
+                tag: 'logo',
+                child: Image.asset(
+                  isDarkTheme
+                      ? "assets/images/belbird_logo_dark.png"
+                      : "assets/images/belbird_logo.png",
+                  height: height * .1,
+                  fit: BoxFit.contain,
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 20),
+                child: Text(
+                  'BelBird Technologies',
+                  style: TextStyle(
+                    fontSize: height * .03,
+                    fontWeight: FontWeight.bold,
+                  ),
+                  textAlign: TextAlign.center,
+                ),
+              ),
+              const SizedBox(height: 20),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 20),
+                child: Wrap(
+                  children: [
+                    Text(
+                      'Transforming Technologies for tomorrow',
+                      style: TextStyle(
+                        color: Colors.deepOrange,
+                        fontSize: height * .02,
+                        fontWeight: FontWeight.normal,
+                      ),
+                      textAlign: TextAlign.center,
+                    ),
+                  ],
+                ),
+              ),
             ],
-            stops: const [0, 0.5, 1],
-            begin: const AlignmentDirectional(-1, -1),
-            end: const AlignmentDirectional(1, 1),
           ),
-        ),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.spaceAround,
-          mainAxisSize: MainAxisSize.max,
-          children: [
-            Column(
-              children: [
-                Container(
-                  decoration: BoxDecoration(
-                    boxShadow: [
-                      BoxShadow(
-                        blurRadius: 100,
-                        color: Theme.of(context).appColors.primary,
-                        offset: const Offset(0, 2),
-                      ),
-                    ],
-                    shape: BoxShape.circle,
-                    border: Border.all(
-                        width: 10,
-                        color: Theme.of(context).appColors.redButton),
-                  ),
-                  child: Container(
-                    height: radius,
-                    width: radius,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: Theme.of(context).appColors.background,
-                    ),
-                    child: ClipOval(
-                      child: Image.asset(
-                        "assets/images/BBT_Logo_2.png",
-                        fit: BoxFit.fill,
-                      ),
-                    ),
-                  ),
-                ),
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 20),
-                  child: Text(
-                    'BelBird Technologies',
-                    style: TextStyle(
-                      color: Theme.of(context).appColors.background,
-                      fontSize: height * .04,
-                      fontWeight: FontWeight.bold,
-                    ),
-                    textAlign: TextAlign.center,
-                  ),
-                ),
-                const SizedBox(height: 20),
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 20),
-                  child: Wrap(
-                    children: [
-                      Text(
-                        'Transforming Technologies for tomorrow',
-                        style: TextStyle(
-                          color: Colors.deepOrange,
-                          fontSize: height * .02,
-                          fontWeight: FontWeight.normal,
-                        ),
-                        textAlign: TextAlign.center,
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          ],
-        ),
+        ],
       ),
     );
   }

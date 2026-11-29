@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "206018890340",
+    "project_id": "belbird-94119",
+    "storage_bucket": "belbird-94119.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:206018890340:android:e75d12fef4f7486a89ed71",
+        "android_client_info": {
+          "package_name": "com.belbird.bbtml"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCoOwQN5WAGro2IVnBGRuue8WXldT6wmzk"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

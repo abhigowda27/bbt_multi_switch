@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 import 'dart:ui' as ui;
 
@@ -24,10 +25,18 @@ class QRPage extends StatefulWidget {
 
 class _QRPageState extends State<QRPage> {
   GlobalKey globalKey = GlobalKey();
-
+  String? _qrData;
+  DateTime? _expiresAt;
   Future<void> convertQrCodeToImage(
       BuildContext context, String data, String name) async {
     try {
+      if (_isExpired ||
+          _expiresAt == null ||
+          DateTime.now().isAfter(_expiresAt!)) {
+        debugPrint('QR Code Expired');
+        return;
+      }
+
       final boundary = globalKey.currentContext?.findRenderObject()
           as RenderRepaintBoundary?;
       if (boundary == null) return;
@@ -64,7 +73,7 @@ class _QRPageState extends State<QRPage> {
       );
 
       // Draw logo
-      final logoImage = AssetImage('assets/images/BBT_Logo_2.png');
+      final logoImage = AssetImage('assets/images/belbird_logo.png');
       final logo = await _loadImage(logoImage);
 
       final logoRect = Rect.fromLTWH(
@@ -147,6 +156,109 @@ class _QRPageState extends State<QRPage> {
     return completer.future;
   }
 
+  Timer? _expiryTimer;
+  Timer? _countdownTimer;
+
+  bool _isExpired = false;
+  int _remainingSeconds = 300;
+  @override
+  void initState() {
+    super.initState();
+    _generateNewQr();
+  }
+
+  void _generateNewQr() {
+    _expiryTimer?.cancel();
+    _countdownTimer?.cancel();
+
+    final now = DateTime.now();
+    _expiresAt = now.add(const Duration(minutes: 5));
+    final decodedJson = jsonDecode(widget.data);
+    _qrData = jsonEncode({
+      ...decodedJson,
+      'createdAt': now.millisecondsSinceEpoch,
+      'expiresAt': _expiresAt!.millisecondsSinceEpoch,
+    });
+
+    setState(() {
+      _isExpired = false;
+      _remainingSeconds = 300;
+    });
+
+    _startExpiryTimer();
+  }
+
+  void _startExpiryTimer() {
+    _expiryTimer?.cancel();
+    _countdownTimer?.cancel();
+
+    _expiryTimer = Timer(
+      const Duration(minutes: 5),
+      () {
+        if (!mounted) return;
+
+        setState(() {
+          _isExpired = true;
+          _remainingSeconds = 0;
+        });
+      },
+    );
+
+    _countdownTimer = Timer.periodic(
+      const Duration(seconds: 1),
+      (timer) {
+        if (!mounted || _expiresAt == null) {
+          timer.cancel();
+          return;
+        }
+
+        final remaining = _expiresAt!.difference(DateTime.now()).inSeconds;
+
+        if (remaining <= 0) {
+          timer.cancel();
+          _expiryTimer?.cancel();
+
+          setState(() {
+            _isExpired = true;
+            _remainingSeconds = 0;
+          });
+          return;
+        }
+
+        setState(() {
+          _remainingSeconds = remaining;
+        });
+      },
+    );
+  }
+
+  String generateWifiQrData() {
+    final createdAt = DateTime.now();
+    final expiresAt = createdAt.add(
+      const Duration(minutes: 5),
+    );
+
+    return jsonEncode({
+      'data': _qrData,
+      'createdAt': createdAt.millisecondsSinceEpoch,
+      'expiresAt': expiresAt.millisecondsSinceEpoch,
+    });
+  }
+
+  String get remainingTime {
+    final minutes = _remainingSeconds ~/ 60;
+    final seconds = _remainingSeconds % 60;
+
+    return '$minutes:${seconds.toString().padLeft(2, '0')}';
+  }
+
+  @override
+  void dispose() {
+    _expiryTimer?.cancel();
+    _countdownTimer?.cancel();
+    super.dispose();
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -157,51 +269,80 @@ class _QRPageState extends State<QRPage> {
           child: Column(
             mainAxisAlignment: MainAxisAlignment.start,
             children: [
-              RepaintBoundary(
-                key: globalKey,
-                child: Stack(
-                  alignment: Alignment.center,
-                  children: [
-                    QrImageView(
-                      data: widget.data,
-                      backgroundColor: Theme.of(context).appColors.background,
-                      version: QrVersions.auto,
-                      gapless: true,
-                      dataModuleStyle: QrDataModuleStyle(
-                          dataModuleShape: QrDataModuleShape.circle,
-                          color: Theme.of(context).appColors.textPrimary),
-                      size: 200.0,
+              _isExpired
+                  ? Column(
+                      children: [
+                        const Icon(
+                          Icons.timer_off,
+                          size: 60,
+                          color: Colors.red,
+                        ),
+                        const SizedBox(height: 10),
+                        const Text(
+                          'QR Code Expired',
+                          style: TextStyle(
+                            fontSize: 18,
+                            fontWeight: FontWeight.bold,
+                            color: Colors.red,
+                          ),
+                        ),
+                        const SizedBox(height: 10),
+                        ElevatedButton(
+                          onPressed: _generateNewQr,
+                          child: const Text('Generate New QR'),
+                        ),
+                      ],
+                    )
+                  : Column(
+                      children: [
+                        RepaintBoundary(
+                          key: globalKey,
+                          child: QrImageView(
+                            data: _qrData!,
+                            backgroundColor:
+                                Theme.of(context).appColors.background,
+                            version: QrVersions.auto,
+                            gapless: true,
+                            size: 200,
+                            dataModuleStyle: QrDataModuleStyle(
+                              dataModuleShape: QrDataModuleShape.circle,
+                              color: Theme.of(context).appColors.textPrimary,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 12),
+                        Text(
+                          'QR expires in $remainingTime',
+                          style: const TextStyle(
+                            color: Colors.red,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ],
                     ),
-                    // Positioned(
-                    //   bottom: 10,
-                    //   child: Container(
-                    //     color: Colors.white.withValues(alpha:0.8),
-                    //     padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
-                    //     child: Text(
-                    //       widget.name,
-                    //       style: const TextStyle(
-                    //         color: Colors.black,
-                    //         fontWeight: FontWeight.bold,
-                    //         fontSize: 16,
-                    //       ),
-                    //     ),
-                    //   ),
-                    // ),
-                  ],
-                ),
-              ),
               const SizedBox(
                 height: 10,
               ),
               ElevatedButton(
-                onPressed: () async {
-                  convertQrCodeToImage(context, widget.data, widget.name);
-                },
-                child: Text(
-                  "Share",
-                  style:
-                      TextStyle(color: Theme.of(context).appColors.background),
-                ),
+                onPressed: _isExpired || _qrData == null
+                    ? null
+                    : () async {
+                        if (_expiresAt == null ||
+                            !DateTime.now().isBefore(_expiresAt!)) {
+                          setState(() {
+                            _isExpired = true;
+                            _remainingSeconds = 0;
+                          });
+                          return;
+                        }
+
+                        await convertQrCodeToImage(
+                          context,
+                          _qrData!,
+                          widget.name,
+                        );
+                      },
+                child: const Text('Share'),
               ),
               const SizedBox(
                 height: 20,
